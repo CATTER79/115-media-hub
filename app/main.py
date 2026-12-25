@@ -9,6 +9,7 @@ from .routes.pages import router as pages_router
 from .routes.recommendation import router as recommendation_router
 from .routes.resource import router as resource_router
 from .routes.scraper import router as scraper_router
+from .routes.screening import router as screening_router
 from .routes.servarr import router as servarr_router
 from .routes.settings import router as settings_router
 from .routes.strm import router as strm_router
@@ -23,6 +24,7 @@ app.include_router(settings_router, dependencies=_auth_deps)
 app.include_router(tree_router, dependencies=_auth_deps)
 app.include_router(resource_router, dependencies=_auth_deps)
 app.include_router(scraper_router, dependencies=_auth_deps)
+app.include_router(screening_router, dependencies=_auth_deps)
 app.include_router(strm_router)
 app.include_router(webhook_router)
 app.include_router(subscription_router, dependencies=_auth_deps)

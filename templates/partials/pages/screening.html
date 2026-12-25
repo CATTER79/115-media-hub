@@ -1,0 +1,41 @@
+        <div id="page-screening" class="page-panel module-page hidden space-y-5">
+            <div class="group-card">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="group-title mb-1">检片台（Screening Desk）</h3>
+                        <div class="text-xs text-slate-400">低置信度、多版本冲突或手动送审的资源进入队列；支持键盘流 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200">J</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200">K</kbd> 切条、<kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200">Enter</kbd> 批准入库、<kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200">X</kbd> 忽略。</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="screening-filter-decision" onchange="refreshScreeningQueue()" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100">
+                            <option value="pending">待审批</option>
+                            <option value="approved">已批准</option>
+                            <option value="auto_approved">自动放行</option>
+                            <option value="rejected">已忽略</option>
+                            <option value="ignored_work">不再接收</option>
+                            <option value="all">全部记录</option>
+                        </select>
+                        <input id="screening-filter-keyword" type="search" placeholder="筛选片名/来源" onkeydown="if (event.key === 'Enter') refreshScreeningQueue()" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 w-40">
+                        <button type="button" onclick="refreshScreeningQueue()" class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-slate-100">刷新</button>
+                        <button type="button" onclick="batchApproveVisibleScreening()" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-semibold text-white">批量批准当前页</button>
+                        <button type="button" onclick="toggleIgnoredWorksDrawer()" class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-slate-200">不再接收名单</button>
+                    </div>
+                </div>
+
+                <div id="screening-ignored-drawer" class="hidden mt-4 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-amber-300">「不再接收」作品名单（可随时恢复）</span>
+                        <button type="button" onclick="toggleIgnoredWorksDrawer(false)" class="text-slate-400 hover:text-white">收起</button>
+                    </div>
+                    <div id="screening-ignored-list" class="space-y-1.5 text-xs text-slate-300"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+                    <div class="lg:col-span-5 space-y-2 max-h-[68vh] overflow-y-auto pr-1" id="screening-queue-list">
+                        <div class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">正在加载检片队列...</div>
+                    </div>
+                    <div class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-950/60 p-4 space-y-4" id="screening-detail-pane">
+                        <div class="text-center text-xs text-slate-400 py-10">从左侧选择一条待审条目查看 AI 判定理由、释放标签与检查点状态。</div>
+                    </div>
+                </div>
+            </div>
+        </div>

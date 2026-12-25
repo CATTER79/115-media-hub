@@ -960,6 +960,8 @@ _SETTINGS_CONFIG_KEY_ORDER_AFTER_AUTH: Tuple[str, ...] = (
     "quality_gate_min_resolution",
     "quality_gate_require_cn_sub",
     "quality_gate_block_keywords",
+    "screening_auto_approve",
+    "screening_auto_min_confidence",
     # 9. 通知推送
     "notify_push_enabled",
     "notify_monitor_enabled",
@@ -1100,6 +1102,8 @@ def default_config() -> Dict[str, Any]:
         "quality_gate_min_resolution": "",
         "quality_gate_require_cn_sub": False,
         "quality_gate_block_keywords": "",
+        "screening_auto_approve": False,
+        "screening_auto_min_confidence": 80,
         "pansou_enabled": False,
         "pansou_base_url": "",
         "pansou_username": "",
@@ -3740,6 +3744,12 @@ def normalize_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     merged["quality_gate_min_resolution"] = qg_res if qg_res in ("", "720p", "1080p", "2160p") else ""
     merged["quality_gate_require_cn_sub"] = normalize_bool(merged.get("quality_gate_require_cn_sub", False), default=False)
     merged["quality_gate_block_keywords"] = str(merged.get("quality_gate_block_keywords", "") or "").strip()
+    merged["screening_auto_approve"] = normalize_bool(merged.get("screening_auto_approve", False), default=False)
+    try:
+        screening_min_conf = int(merged.get("screening_auto_min_confidence", 80) or 80)
+    except (TypeError, ValueError):
+        screening_min_conf = 80
+    merged["screening_auto_min_confidence"] = max(50, min(100, screening_min_conf))
     ensure_inbox_task(merged)
     try:
         tg_channel_threads = int(merged.get("tg_channel_threads", TG_CHANNEL_THREADS_DEFAULT) or TG_CHANNEL_THREADS_DEFAULT)

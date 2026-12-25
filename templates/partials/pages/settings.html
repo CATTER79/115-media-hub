@@ -673,6 +673,16 @@
                                         <input id="quality_gate_block_keywords" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1" placeholder="例如：试看版, 赌博水印, 预告片">
                                     </label>
                                 </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 border-t border-slate-800/80">
+                                    <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                        <input type="checkbox" id="screening_auto_approve" class="ui-checkbox">
+                                        检片台高置信度自动放行（关闭则默认先审后存）
+                                    </label>
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">检片台自动放行最低置信度（50-100）</span>
+                                        <input id="screening_auto_min_confidence" type="number" min="50" max="100" value="80" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1">
+                                    </label>
+                                </div>
                             </div>
                             <details class="settings-help-fold">
                                 <summary>查看说明：兼容的接口与范围</summary>

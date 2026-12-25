@@ -52,6 +52,15 @@
                     </span>
                     <span class="shell-nav-btn-label">资源中心</span>
                 </button>
+                <button type="button" id="tab-screening" data-tab-target="screening" data-module-nav="screening" class="shell-nav-btn" onclick="switchTab('screening')">
+                    <span class="shell-nav-btn-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <rect x="4" y="5" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                            <path d="M8 9H16M8 13H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="shell-nav-btn-label">检片台 <span id="screening-pending-badge" class="hidden ml-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">0</span></span>
+                </button>
                 <button type="button" id="tab-recommendation" data-tab-target="recommendation" data-module-nav="recommendation" class="shell-nav-btn" onclick="switchTab('recommendation')">
                     <span class="shell-nav-btn-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none">
@@ -173,6 +182,7 @@
         </div>
         {% include "partials/pages/task.html" %}
         {% include "partials/pages/resource.html" %}
+        {% include "partials/pages/screening.html" %}
         {% include "partials/pages/scraper.html" %}
         {% include "partials/pages/recommendation.html" %}
         {% include "partials/pages/subscription.html" %}
@@ -290,6 +300,7 @@
     <script src="/static/js/modules/resource/core.js?v={{ asset_version }}"></script>
     <script src="/static/js/modules/resource/source-manager.js?v={{ asset_version }}"></script>
     <script src="/static/js/modules/resource/custom-sites.js?v={{ asset_version }}"></script>
+    <script src="/static/js/modules/screening/core.js?v={{ asset_version }}"></script>
     <script src="/static/js/modules/resource/job-modal.js?v={{ asset_version }}"></script>
     <script src="/static/js/modules/cross_copy/ui.js?v={{ asset_version }}"></script>
     <script src="/static/js/modules/resource/folder-api.js?v={{ asset_version }}"></script>

@@ -144,6 +144,7 @@
 | `app/routes/resource.py` | 资源中心全部接口：频道同步与分类、文本预览导入、ED2K 解析、导入任务增删查（含跨盘保存目标校验 `target_provider`）、网盘浏览 |
 | `app/routes/recommendation.py` | 资源推荐状态与想看清单 |
 | `app/routes/scraper.py` | 网盘文件浏览 / 改名 / 移动 / 复制 / 删除 / 创建分享、分享前的影视信息嗅探、批量识别与命名计划、刮削任务创建与回滚、接收夹快捷导入触发 |
+| `app/routes/screening.py` | 检片台待审批队列接口：入队、列表、单个/批量批准、忽略、拉黑作品与恢复、字段修正、重新识别、只读核验 |
 | `app/routes/monitor.py` | 监控 Webhook 接收与签名校验（含仅保存 `POST /webhook/save`，先于 `/webhook/{task_name}` 注册）、任务增删改、手动与指定目录扫描、运行记录（详情 / 重试 / 取消 / 清理）、日志、油猴任务列表 |
 | `app/routes/subscription.py` | 订阅任务增删改、手动开始（含磁力 / 电驴链接注入，支持一次提交多条 `links`）、剧集台账、进度重建 |
 | `app/routes/tree.py` | 目录树任务增删改、运行 / 全量重写、全量同步、任务与日志查询 |
@@ -170,6 +171,7 @@
 | `app/services/resource.py` | 资源导入任务执行（磁力离线、网盘转存 / 接收 / 保存）；跨盘保存先落 `submitted` + `extra.cross_copy_job_ids` 再入队跨盘任务，取消联动取消关联跨盘任务 |
 | `app/services/resource_ai_parser.py` | AI + 规则双引擎资源解析与质量门控（复用 `ai_match.py` 配置与统计，剥离 URL/提取码，支持广告/枪版/分辨率/中字/屏蔽词拦截与 TMDB 置信度合成） |
 | `app/services/local_strm_inventory.py` | 本地 `.strm`/NFO 单集库只读增量索引（严禁扫网盘 FUSE 防风控）、`magnet infohash` 去重、35mm 缺集进度轨与定向单集补源关键词生成 |
+| `app/services/screening_queue.py` | 检片台待审批队列、不再接收名单与检查点幂等核验引擎（先落 `prepared` 检查点、结果不明转 `reconciling` 只读核验、绝不盲目重复写操作） |
 | `app/services/subscription.py` | 订阅编排入口，聚合下列订阅子模块 |
 | `app/services/subscription_runner.py` | 订阅队列调度与并发控制（支持一次追加多条手动候选、只触发一次调度） |
 | `app/services/subscription_task_runner.py` | 单个订阅任务的一次完整执行；跨盘补源的「缺不缺 + 触发注册」也在这里（`_subscription_cross_copy_needed`） |
@@ -221,6 +223,7 @@
 | 文件 | 对应界面 |
 | --- | --- |
 | `templates/partials/pages/resource.html` | 资源中心 |
+| `templates/partials/pages/screening.html` | 检片台（待审批队列、快捷编辑与不再接收名单） |
 | `templates/partials/pages/recommendation.html` | 资源推荐 |
 | `templates/partials/pages/subscription.html` | 影视订阅 |
 | `templates/partials/pages/scraper.html` | 文件管理（含「扫描监控」按钮） |

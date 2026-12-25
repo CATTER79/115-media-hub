@@ -716,6 +716,57 @@ def ensure_db() -> None:
             cursor.execute(
                 "CREATE INDEX IF NOT EXISTS idx_local_inv_title ON local_media_inventory(normalized_title, media_type)"
             )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS screening_queue (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    idempotency_key TEXT NOT NULL UNIQUE,
+                    origin TEXT NOT NULL DEFAULT 'manual',
+                    origin_ref TEXT NOT NULL DEFAULT '',
+                    title TEXT NOT NULL,
+                    raw_text TEXT NOT NULL DEFAULT '',
+                    link_url TEXT NOT NULL,
+                    link_type TEXT NOT NULL,
+                    receive_code TEXT NOT NULL DEFAULT '',
+                    source_name TEXT NOT NULL DEFAULT '',
+                    tmdb_id INTEGER NOT NULL DEFAULT 0,
+                    media_type TEXT NOT NULL DEFAULT 'movie',
+                    year INTEGER NOT NULL DEFAULT 0,
+                    season INTEGER NOT NULL DEFAULT 0,
+                    episodes_json TEXT NOT NULL DEFAULT '[]',
+                    release_meta_json TEXT NOT NULL DEFAULT '{}',
+                    ai_confidence INTEGER NOT NULL DEFAULT 0,
+                    ai_reason TEXT NOT NULL DEFAULT '',
+                    decision TEXT NOT NULL DEFAULT 'pending',
+                    checkpoint_stage TEXT NOT NULL DEFAULT 'queued',
+                    target_provider TEXT NOT NULL DEFAULT '115',
+                    target_savepath TEXT NOT NULL DEFAULT '',
+                    resource_job_id INTEGER NOT NULL DEFAULT 0,
+                    error_message TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            cursor.execute(
+                "CREATE INDEX IF NOT EXISTS idx_screening_decision ON screening_queue(decision, checkpoint_stage, created_at)"
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ignored_works (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    tmdb_id INTEGER NOT NULL DEFAULT 0,
+                    normalized_title TEXT NOT NULL DEFAULT '',
+                    title TEXT NOT NULL DEFAULT '',
+                    media_type TEXT NOT NULL DEFAULT '',
+                    reason TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            cursor.execute(
+                "CREATE INDEX IF NOT EXISTS idx_ignored_works_lookup ON ignored_works(tmdb_id, normalized_title)"
+            )
             cursor.execute("PRAGMA table_info(cross_copy_jobs)")
             cross_copy_job_columns = {str(row[1]) for row in cursor.fetchall()}
             if "source_share_url" not in cross_copy_job_columns:

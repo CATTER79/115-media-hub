@@ -634,6 +634,7 @@ function collectSettingsPayload({
         'ai_match_cache_ttl_hours',
         'quality_gate_min_resolution',
         'quality_gate_block_keywords',
+        'screening_auto_min_confidence',
         'pansou_base_url',
         'pansou_username',
         'pansou_password',
@@ -673,6 +674,7 @@ function collectSettingsPayload({
     cfg.resource_ai_parse_enabled = !!document.getElementById('resource_ai_parse_enabled')?.checked;
     cfg.quality_gate_reject_cam = !!document.getElementById('quality_gate_reject_cam')?.checked;
     cfg.quality_gate_require_cn_sub = !!document.getElementById('quality_gate_require_cn_sub')?.checked;
+    cfg.screening_auto_approve = !!document.getElementById('screening_auto_approve')?.checked;
     cfg.pansou_enabled = !!document.getElementById('pansou_enabled')?.checked;
     cfg.subscription_magnet_offline_fallback = !!document.getElementById('subscription_magnet_offline_fallback')?.checked;
     cfg.emby_bridge_enabled = !!document.getElementById('emby_bridge_enabled')?.checked;

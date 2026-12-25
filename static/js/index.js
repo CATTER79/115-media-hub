@@ -291,6 +291,7 @@
         };
         const SHELL_TAB_META = {
             resource: { title: '资源中心' },
+            screening: { title: '检片台' },
             recommendation: { title: '资源推荐' },
             subscription: { title: '影视订阅' },
             scraper: { title: '文件管理' },
@@ -769,6 +770,12 @@
             if (tab === 'resource') {
                 moduleVisitState.resource = true;
                 if (!resourceStateHydrated) await refreshResourceState();
+                if (typeof refreshScreeningPendingBadge === 'function') void refreshScreeningPendingBadge();
+                return;
+            }
+            if (tab === 'screening') {
+                moduleVisitState.screening = true;
+                if (typeof refreshScreeningQueue === 'function') await refreshScreeningQueue();
                 return;
             }
             if (tab === 'subscription' && !moduleVisitState.subscription) {
