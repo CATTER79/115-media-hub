@@ -642,6 +642,38 @@
                                 </div>
                             </div>
                             <div id="ai-match-usage" class="rounded-xl border px-4 py-3 text-sm leading-6"></div>
+                            <div class="rounded-xl border border-slate-700/80 bg-slate-950/50 p-4 space-y-3">
+                                <div class="text-sm font-semibold text-sky-300">资源双引擎识别与质量门控（Reelay 增强）</div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="resource_ai_parse_enabled" class="ui-checkbox">
+                                        启用资源 AI 结构化解析
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="quality_gate_reject_cam" class="ui-checkbox" checked>
+                                        拦截枪版（CAM / TS / 抢先版）
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="quality_gate_require_cn_sub" class="ui-checkbox">
+                                        优先/要求中文字幕
+                                    </label>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">最低分辨率门控</span>
+                                        <select id="quality_gate_min_resolution" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1">
+                                            <option value="">不限</option>
+                                            <option value="720p">720p 及以上</option>
+                                            <option value="1080p">1080p 及以上</option>
+                                            <option value="2160p">4K / 2160p</option>
+                                        </select>
+                                    </label>
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">自定义质量屏蔽词（逗号或换行分隔）</span>
+                                        <input id="quality_gate_block_keywords" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1" placeholder="例如：试看版, 赌博水印, 预告片">
+                                    </label>
+                                </div>
+                            </div>
                             <details class="settings-help-fold">
                                 <summary>查看说明：兼容的接口与范围</summary>
                                 <div class="settings-help-fold-body">

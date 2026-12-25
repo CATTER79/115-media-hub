@@ -955,6 +955,11 @@ _SETTINGS_CONFIG_KEY_ORDER_AFTER_AUTH: Tuple[str, ...] = (
     "ai_match_thinking_mode",
     "ai_match_min_confidence",
     "ai_match_cache_ttl_hours",
+    "resource_ai_parse_enabled",
+    "quality_gate_reject_cam",
+    "quality_gate_min_resolution",
+    "quality_gate_require_cn_sub",
+    "quality_gate_block_keywords",
     # 9. 通知推送
     "notify_push_enabled",
     "notify_monitor_enabled",
@@ -1090,6 +1095,11 @@ def default_config() -> Dict[str, Any]:
         "ai_match_thinking_mode": "auto",
         "ai_match_min_confidence": 60,
         "ai_match_cache_ttl_hours": 24,
+        "resource_ai_parse_enabled": False,
+        "quality_gate_reject_cam": True,
+        "quality_gate_min_resolution": "",
+        "quality_gate_require_cn_sub": False,
+        "quality_gate_block_keywords": "",
         "pansou_enabled": False,
         "pansou_base_url": "",
         "pansou_username": "",
@@ -3722,6 +3732,14 @@ def normalize_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     except (TypeError, ValueError):
         ai_match_cache_ttl_hours = 24
     merged["ai_match_cache_ttl_hours"] = max(0, min(24 * 30, ai_match_cache_ttl_hours))
+    merged["resource_ai_parse_enabled"] = normalize_bool(merged.get("resource_ai_parse_enabled", False), default=False)
+    merged["quality_gate_reject_cam"] = normalize_bool(merged.get("quality_gate_reject_cam", True), default=True)
+    qg_res = str(merged.get("quality_gate_min_resolution", "") or "").strip().lower()
+    if qg_res == "4k":
+        qg_res = "2160p"
+    merged["quality_gate_min_resolution"] = qg_res if qg_res in ("", "720p", "1080p", "2160p") else ""
+    merged["quality_gate_require_cn_sub"] = normalize_bool(merged.get("quality_gate_require_cn_sub", False), default=False)
+    merged["quality_gate_block_keywords"] = str(merged.get("quality_gate_block_keywords", "") or "").strip()
     ensure_inbox_task(merged)
     try:
         tg_channel_threads = int(merged.get("tg_channel_threads", TG_CHANNEL_THREADS_DEFAULT) or TG_CHANNEL_THREADS_DEFAULT)

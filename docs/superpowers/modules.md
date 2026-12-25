@@ -168,6 +168,7 @@
 | `app/services/ai_match.py` | OpenAI 兼容大模型辅助识别（关键词生成 + 候选选择，带缓存 / 重试 / 用量统计） |
 | `app/services/jys_inventory.py` | 影视库库存索引（多库）：复用 emby_bridge 登录+分页拉全库（页大小 300，公网 HTTPS 反代下大响应体易被掐断），抽取带 TMDB ID 的单体（过滤 BoxSet/Folder），**按库**全量重建 `jys_inventory` / `jys_inventory_season`（两表主键都带 `library_id`，老单库表在 `db.ensure_db` 里重建迁移，老行归 `library_id=''` 由首次刷新替换）；逐库独立刷新，**单库失败只保留该库旧数据、不影响其他库**；一个媒体库都没拉到就拒绝重建该库（否则先删后插会把索引清空）；配置里删掉的库，下次成功刷新时清掉它的库存行；后台按设置页配置的间隔刷新（`jys_inventory_refresh_hours`，1–720 小时，默认 24；调度器每分钟看一次时间，改完最多一分钟生效，手动刷新会重置计时）+ 手动刷新端点；供资源推荐页「已有」判重（**任一库有就算已有**，季号取并集、同季集数取最大值，返回命中的库名；只按 TMDB ID 精确匹配；**NFO 没有 tmdb 编号时影视库不会联网识别，条目上没有 ID 就等于认不出**，接入说明里已提醒）。TLS/超时错误翻成可照做排查的中文提示。**飞牛影视没有 Emby 兼容层（私有 API），不在这里支持** |
 | `app/services/resource.py` | 资源导入任务执行（磁力离线、网盘转存 / 接收 / 保存）；跨盘保存先落 `submitted` + `extra.cross_copy_job_ids` 再入队跨盘任务，取消联动取消关联跨盘任务 |
+| `app/services/resource_ai_parser.py` | AI + 规则双引擎资源解析与质量门控（复用 `ai_match.py` 配置与统计，剥离 URL/提取码，支持广告/枪版/分辨率/中字/屏蔽词拦截与 TMDB 置信度合成） |
 | `app/services/subscription.py` | 订阅编排入口，聚合下列订阅子模块 |
 | `app/services/subscription_runner.py` | 订阅队列调度与并发控制（支持一次追加多条手动候选、只触发一次调度） |
 | `app/services/subscription_task_runner.py` | 单个订阅任务的一次完整执行；跨盘补源的「缺不缺 + 触发注册」也在这里（`_subscription_cross_copy_needed`） |

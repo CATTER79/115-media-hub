@@ -1429,6 +1429,9 @@ async def find_subscription_task_match_candidate_by_search(
         all_items.extend(cached_items)
 
     deduped_items = dedupe_resource_item_dicts(all_items, identity_mode=search_identity_mode)
+    # 质量门控：零 Token 快速过滤广告、枪版（CAM/TS）与自定义屏蔽词
+    from .resource_ai_parser import filter_items_by_quality_gate
+    deduped_items, quality_gate_rejected = filter_items_by_quality_gate(deduped_items, cfg)
     deduped_items.sort(key=get_resource_item_sort_key, reverse=True)
     if provider == "quark":
         expanded_quark_items: List[Dict[str, Any]] = []
