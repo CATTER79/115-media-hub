@@ -689,6 +689,33 @@ def ensure_db() -> None:
                 )
                 """
             )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS local_media_inventory (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source_root TEXT NOT NULL,
+                    rel_path TEXT NOT NULL,
+                    tmdb_id INTEGER NOT NULL DEFAULT 0,
+                    media_type TEXT NOT NULL DEFAULT 'movie',
+                    title TEXT NOT NULL DEFAULT '',
+                    normalized_title TEXT NOT NULL DEFAULT '',
+                    year INTEGER NOT NULL DEFAULT 0,
+                    season INTEGER NOT NULL DEFAULT 0,
+                    episode INTEGER NOT NULL DEFAULT 0,
+                    quality TEXT NOT NULL DEFAULT '',
+                    file_ext TEXT NOT NULL DEFAULT '',
+                    mtime REAL NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL DEFAULT '',
+                    UNIQUE(source_root, rel_path)
+                )
+                """
+            )
+            cursor.execute(
+                "CREATE INDEX IF NOT EXISTS idx_local_inv_tmdb_ep ON local_media_inventory(tmdb_id, media_type, season, episode)"
+            )
+            cursor.execute(
+                "CREATE INDEX IF NOT EXISTS idx_local_inv_title ON local_media_inventory(normalized_title, media_type)"
+            )
             cursor.execute("PRAGMA table_info(cross_copy_jobs)")
             cross_copy_job_columns = {str(row[1]) for row in cursor.fetchall()}
             if "source_share_url" not in cross_copy_job_columns:

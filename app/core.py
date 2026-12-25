@@ -7359,6 +7359,12 @@ def _build_resource_state_payload_snapshot(
     channel_sections = filter_resource_sections_by_provider(channel_sections, normalized_provider_filter, drop_empty=normalized_provider_filter != "all")
     search_sections = filter_resource_sections_by_provider(search_sections, normalized_provider_filter, drop_empty=True)
     items = filter_resource_items_by_provider(items, normalized_provider_filter)
+    if keyword and items:
+        try:
+            from .services.local_strm_inventory import annotate_items_with_local_inventory
+            items = annotate_items_with_local_inventory(items)
+        except Exception:
+            pass
     filtered_item_count = len(items)
     channel_profiles = {
         str(section.get("channel_id", "")).strip(): section.get("channel_profile", {})

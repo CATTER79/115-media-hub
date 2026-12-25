@@ -7,12 +7,24 @@
                     </div>
                     <div class="flex items-center gap-3 flex-wrap">
                         <button onclick="openNewSubscriptionTask()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold min-h-[42px]">+ 新增订阅任务</button>
+                        <button type="button" id="local-inv-scan-btn" onclick="scanLocalStrmInventory()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold min-h-[42px]">扫描本地 STRM 索引</button>
+                        <button type="button" onclick="openMissingEpisodeTrackPanel()" class="px-3.5 py-2 rounded-xl bg-emerald-700/70 hover:bg-emerald-600/80 border border-emerald-500/40 text-emerald-100 text-xs font-semibold min-h-[42px]">缺集进度轨</button>
                         <div class="text-xs px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">
                             当前状态：<span id="subscription-summary-step" class="text-sky-400 font-bold">空闲</span>
                             <span class="text-slate-500"> / </span>
                             <span id="subscription-summary-detail">等待订阅任务</span>
                         </div>
                     </div>
+                </div>
+                <div id="subscription-episode-track-panel" class="hidden mt-4 rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-bold text-emerald-300">35mm 逐集进度轨（本地 STRM + 订阅台账）</span>
+                            <select id="episode-track-task-select" onchange="loadSelectedEpisodeTrack()" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-100"></select>
+                        </div>
+                        <button type="button" onclick="document.getElementById('subscription-episode-track-panel')?.classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">收起</button>
+                    </div>
+                    <div id="episode-track-body" class="text-xs text-slate-300">请选择一个剧集订阅查看缺集进度。</div>
                 </div>
                 <div id="subscription-task-list" class="space-y-3 mt-5"></div>
             </div>

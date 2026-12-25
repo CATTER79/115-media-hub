@@ -1180,6 +1180,33 @@ async def find_subscription_task_match_candidate_by_search(
         return {"candidate": {}, "keywords": [], "stats": {}, "errors": []}
 
     keywords = _build_subscription_search_keywords(task, limit=SUBSCRIPTION_SEARCH_KEYWORD_LIMIT)
+    if str(task.get("media_type", "") or "").strip().lower() == "tv":
+        try:
+            from .local_strm_inventory import (
+                build_targeted_missing_keywords,
+                compute_missing_episodes,
+                get_local_inventory_episodes,
+            )
+            season_num = max(1, int(task.get("season", 1) or 1))
+            local_eps = get_local_inventory_episodes(
+                tmdb_id=int(task.get("tmdb_id", 0) or 0),
+                title=str(task.get("tmdb_title") or task.get("title") or ""),
+                season=season_num,
+            )
+            resolved_total = _resolve_subscription_search_episode_total(task, total_episodes=total_episodes)
+            if local_eps and resolved_total > 0:
+                comp = compute_missing_episodes(local_eps, resolved_total)
+                targeted = build_targeted_missing_keywords(
+                    str(task.get("title") or task.get("tmdb_title") or ""),
+                    season_num,
+                    comp["missing"],
+                    limit=2,
+                )
+                for kw in targeted:
+                    if kw.lower() not in {k.lower() for k in keywords}:
+                        keywords.append(kw)
+        except Exception:
+            pass
     search_limits = _build_subscription_search_limits(task, total_episodes=total_episodes)
     all_items: List[Dict[str, Any]] = []
     all_errors: List[Dict[str, Any]] = []
@@ -1449,6 +1476,8 @@ async def find_subscription_task_match_candidate_by_search(
     # 避免污染正常 115share 链路（也避免被 _filter_subscription_supported_items 丢掉）。
     offline_item_candidates: List[Dict[str, Any]] = []
     if provider == "115" and magnet_offline_fallback_enabled:
+        from .local_strm_inventory import extract_magnet_infohash
+        seen_magnet_hashes: Set[str] = set()
         for raw_item in deduped_items:
             if not isinstance(raw_item, dict):
                 continue
@@ -1457,6 +1486,12 @@ async def find_subscription_task_match_candidate_by_search(
                 "ed2k",
             ):
                 continue
+            # 按 magnet infohash 去重，避免同一资源不同 tracker / 标题重复提交离线
+            infohash = extract_magnet_infohash(raw_item.get("link_url", ""))
+            if infohash:
+                if infohash in seen_magnet_hashes:
+                    continue
+                seen_magnet_hashes.add(infohash)
             # 磁力整包下种代价高，先按标题信号粗筛一遍：标题对不上或 TMDB 冲突的直接丢掉。
             title_eval = evaluate_subscription_candidate_title_match(task, raw_item)
             if title_eval.get("tmdb_conflicts"):

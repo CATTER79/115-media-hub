@@ -167,6 +167,39 @@ async def get_subscription_task_episodes(request: Request) -> Dict[str, Any]:
         return JSONResponse(status_code=400, content={"ok": False, "msg": str(exc)})
 
 
+@router.get("/subscription/episode_track")
+async def get_subscription_episode_track_endpoint(request: Request) -> JSONResponse:
+    from ..services.local_strm_inventory import get_subscription_missing_track
+
+    task_name = str(request.query_params.get("name", "") or request.query_params.get("task_id", "") or "").strip()
+    if not task_name:
+        return JSONResponse(status_code=400, content={"ok": False, "msg": "任务名称不能为空"})
+    try:
+        data = await asyncio.to_thread(get_subscription_missing_track, task_name)
+        return JSONResponse(content={"ok": True, **data})
+    except KeyError:
+        return JSONResponse(status_code=404, content={"ok": False, "msg": "订阅任务不存在"})
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "msg": str(exc)})
+
+
+@router.post("/subscription/inventory/scan")
+async def scan_local_inventory_endpoint() -> JSONResponse:
+    from ..services.local_strm_inventory import get_local_inventory_summary, scan_local_strm_inventory
+
+    scan_res = await asyncio.to_thread(scan_local_strm_inventory)
+    summary = await asyncio.to_thread(get_local_inventory_summary)
+    return JSONResponse(content={**scan_res, "summary": summary})
+
+
+@router.get("/subscription/inventory/summary")
+async def get_local_inventory_summary_endpoint() -> Dict[str, Any]:
+    from ..services.local_strm_inventory import get_local_inventory_summary
+
+    summary = await asyncio.to_thread(get_local_inventory_summary)
+    return {"ok": True, **summary}
+
+
 @router.post("/subscription/logs/clear")
 async def clear_subscription_logs(request: Request) -> Dict[str, Any]:
     await clear_subscription_log_history()
