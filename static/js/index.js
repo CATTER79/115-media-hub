@@ -329,6 +329,9 @@
                 'webhook_secret',
                 'servarr_api_key',
                 'emby_bridge_password',
+                'tg_bot_token',
+                'mcp_token',
+                'mcp_readonly_token',
             ];
             const meta = window.providerMeta || [];
             meta.forEach(p => {
@@ -880,6 +883,39 @@
             }
             void loadSettingsTabModule().then((mod) => {
                 mod?.generateServarrApiKey?.({ showToast });
+            });
+        }
+
+        function generateMcpToken(fieldId) {
+            const settingsModule = tabRuntimeState.tabModuleCache.settings;
+            if (settingsModule?.generateMcpToken) {
+                settingsModule.generateMcpToken(fieldId, { showToast });
+                return;
+            }
+            void loadSettingsTabModule().then((mod) => {
+                mod?.generateMcpToken?.(fieldId, { showToast });
+            });
+        }
+
+        function copyMcpClientConfig() {
+            const settingsModule = tabRuntimeState.tabModuleCache.settings;
+            if (settingsModule?.copyMcpClientConfig) {
+                void settingsModule.copyMcpClientConfig({ showToast });
+                return;
+            }
+            void loadSettingsTabModule().then((mod) => {
+                void mod?.copyMcpClientConfig?.({ showToast });
+            });
+        }
+
+        function testTgBotConnection() {
+            const settingsModule = tabRuntimeState.tabModuleCache.settings;
+            if (settingsModule?.testTgBotConnection) {
+                void settingsModule.testTgBotConnection({ showToast });
+                return;
+            }
+            void loadSettingsTabModule().then((mod) => {
+                void mod?.testTgBotConnection?.({ showToast });
             });
         }
 

@@ -620,6 +620,8 @@ function collectSettingsPayload({
         'notify_wecom_app_secret',
         'notify_wecom_app_touser',
         'notify_wecom_app_api_base',
+        'tg_bot_token',
+        'tg_bot_allowed_chat_ids',
         'tmdb_api_key',
         'tmdb_language',
         'tmdb_region',
@@ -646,6 +648,8 @@ function collectSettingsPayload({
         'username',
         'password',
         'webhook_secret',
+        'mcp_token',
+        'mcp_readonly_token',
         'servarr_api_key',
         'servarr_default_savepath',
         'servarr_movie_savepath',
@@ -667,6 +671,8 @@ function collectSettingsPayload({
     cfg.tg_proxy_enabled = !!document.getElementById('tg_proxy_enabled')?.checked;
     cfg.notify_push_enabled = !!document.getElementById('notify_push_enabled')?.checked;
     cfg.notify_monitor_enabled = !!document.getElementById('notify_monitor_enabled')?.checked;
+    cfg.tg_bot_enabled = !!document.getElementById('tg_bot_enabled')?.checked;
+    cfg.mcp_enabled = !!document.getElementById('mcp_enabled')?.checked;
     cfg.cross_copy_notify_subscription = !!document.getElementById('cross_copy_notify_subscription')?.checked;
     cfg.cross_copy_notify_manual = !!document.getElementById('cross_copy_notify_manual')?.checked;
     cfg.tmdb_enabled = !!document.getElementById('tmdb_enabled')?.checked;
@@ -1309,6 +1315,87 @@ export function generateServarrApiKey({ showToast } = {}) {
     input.select();
     if (typeof showToast === 'function') {
         showToast('已生成随机密钥，请记得点击“保存全部配置”', { tone: 'success', duration: 3000, placement: 'top-center' });
+    }
+}
+
+export function generateMcpToken(fieldId, { showToast } = {}) {
+    const safeId = fieldId === 'mcp_readonly_token' ? 'mcp_readonly_token' : 'mcp_token';
+    const input = document.getElementById(safeId);
+    if (!input) return;
+    input.value = (safeId === 'mcp_readonly_token' ? 'mh_ro_' : 'mh_rw_') + randomAlphaNumericSecret(32);
+    revealGeneratedSecretInput(input);
+    markSettingsDirty();
+    input.focus();
+    input.select();
+    if (typeof showToast === 'function') {
+        showToast('已生成 MCP 令牌，请记得点击“保存全部配置”', { tone: 'success', duration: 3000, placement: 'top-center' });
+    }
+}
+
+export async function copyMcpClientConfig({ showToast } = {}) {
+    const endpoint = `${window.location.origin}/mcp`;
+    const rwVal = String(document.getElementById('mcp_token')?.value || '').trim();
+    const roVal = String(document.getElementById('mcp_readonly_token')?.value || '').trim();
+    const tokenHint = rwVal || roVal || '<请填入你保存的 MCP 令牌>';
+    const snippet = JSON.stringify(
+        {
+            mcpServers: {
+                '115-media-hub': {
+                    type: 'http',
+                    url: endpoint,
+                    headers: {
+                        Authorization: `Bearer ${tokenHint}`,
+                    },
+                },
+            },
+        },
+        null,
+        2
+    );
+    try {
+        await navigator.clipboard.writeText(snippet);
+        if (typeof showToast === 'function') {
+            showToast('已复制 MCP 客户端配置 JSON', { tone: 'success', duration: 3000, placement: 'top-center' });
+        }
+    } catch (_) {
+        window.prompt('复制以下 MCP 客户端配置 JSON：', snippet);
+    }
+}
+
+export async function testTgBotConnection({ showToast } = {}) {
+    const btn = document.getElementById('tg-bot-test-btn');
+    const statusEl = document.getElementById('tg-bot-test-status');
+    if (btn) btn.disabled = true;
+    if (statusEl) {
+        statusEl.className = 'tg-proxy-status rounded-xl border border-slate-700/80 px-4 py-3 text-sm leading-6';
+        statusEl.textContent = '正在测试 Telegram Bot 连通性…';
+    }
+    try {
+        const payload = {
+            tg_bot_enabled: !!document.getElementById('tg_bot_enabled')?.checked,
+            tg_bot_token: String(document.getElementById('tg_bot_token')?.value || '').trim(),
+            tg_bot_allowed_chat_ids: String(document.getElementById('tg_bot_allowed_chat_ids')?.value || '').trim(),
+            tg_proxy_enabled: !!document.getElementById('tg_proxy_enabled')?.checked,
+            tg_proxy_protocol: String(document.getElementById('tg_proxy_protocol')?.value || 'http').trim(),
+            tg_proxy_host: String(document.getElementById('tg_proxy_host')?.value || '').trim(),
+            tg_proxy_port: String(document.getElementById('tg_proxy_port')?.value || '').trim(),
+        };
+        const res = await window.MediaHubApi.postJson('/settings/tg_bot/test', payload);
+        const msg = String(res?.msg || 'Telegram Bot 连通成功');
+        if (statusEl) {
+            statusEl.className = 'tg-proxy-status tg-proxy-status--success rounded-xl border px-4 py-3 text-sm leading-6';
+            statusEl.textContent = msg;
+        }
+        if (typeof showToast === 'function') showToast(msg, { tone: 'success', duration: 3500 });
+    } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e || '测试失败');
+        if (statusEl) {
+            statusEl.className = 'tg-proxy-status tg-proxy-status--error rounded-xl border px-4 py-3 text-sm leading-6';
+            statusEl.textContent = '测试失败：' + msg;
+        }
+        if (typeof showToast === 'function') showToast('TG Bot 测试失败：' + msg, { tone: 'error', duration: 4000 });
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 

@@ -974,10 +974,16 @@ _SETTINGS_CONFIG_KEY_ORDER_AFTER_AUTH: Tuple[str, ...] = (
     "notify_wecom_app_secret",
     "notify_wecom_app_touser",
     "notify_wecom_app_api_base",
+    "tg_bot_enabled",
+    "tg_bot_token",
+    "tg_bot_allowed_chat_ids",
     # 10. 后台安全管理
     "username",
     "password",
     "webhook_secret",
+    "mcp_enabled",
+    "mcp_token",
+    "mcp_readonly_token",
     "servarr_api_key",
     "servarr_default_savepath",
     "servarr_movie_savepath",
@@ -1141,6 +1147,12 @@ def default_config() -> Dict[str, Any]:
         "cross_copy_download_parallel": CROSS_COPY_DOWNLOAD_PARALLEL_DEFAULT,
         "scraper_noise_phrases": [],
         "scraper_standalone_noise_words": [],
+        "tg_bot_enabled": False,
+        "tg_bot_token": "",
+        "tg_bot_allowed_chat_ids": "",
+        "mcp_enabled": False,
+        "mcp_token": "",
+        "mcp_readonly_token": "",
     }
 
 
@@ -3750,6 +3762,12 @@ def normalize_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     except (TypeError, ValueError):
         screening_min_conf = 80
     merged["screening_auto_min_confidence"] = max(50, min(100, screening_min_conf))
+    merged["tg_bot_enabled"] = normalize_bool(merged.get("tg_bot_enabled", False), default=False)
+    merged["tg_bot_token"] = str(merged.get("tg_bot_token", "") or "").strip()
+    merged["tg_bot_allowed_chat_ids"] = str(merged.get("tg_bot_allowed_chat_ids", "") or "").strip()
+    merged["mcp_enabled"] = normalize_bool(merged.get("mcp_enabled", False), default=False)
+    merged["mcp_token"] = str(merged.get("mcp_token", "") or "").strip()
+    merged["mcp_readonly_token"] = str(merged.get("mcp_readonly_token", "") or "").strip()
     ensure_inbox_task(merged)
     try:
         tg_channel_threads = int(merged.get("tg_channel_threads", TG_CHANNEL_THREADS_DEFAULT) or TG_CHANNEL_THREADS_DEFAULT)

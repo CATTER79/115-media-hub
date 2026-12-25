@@ -351,6 +351,32 @@ async def test_notify_push(request: Request) -> JSONResponse:
     return JSONResponse(content=result)
 
 
+@router.post("/settings/tg_bot/test")
+async def test_tg_bot_connection(request: Request) -> JSONResponse:
+    incoming = await request.json()
+    incoming_payload = incoming if isinstance(incoming, dict) else {}
+    merged_cfg = merge_settings_preserve_sensitive(
+        get_config(),
+        {
+            "tg_bot_enabled": incoming_payload.get("tg_bot_enabled", True),
+            "tg_bot_token": incoming_payload.get("tg_bot_token", ""),
+            "tg_bot_allowed_chat_ids": incoming_payload.get("tg_bot_allowed_chat_ids", ""),
+            "tg_proxy_enabled": incoming_payload.get("tg_proxy_enabled", get_config().get("tg_proxy_enabled", False)),
+            "tg_proxy_protocol": incoming_payload.get("tg_proxy_protocol", get_config().get("tg_proxy_protocol", "http")),
+            "tg_proxy_host": incoming_payload.get("tg_proxy_host", get_config().get("tg_proxy_host", "")),
+            "tg_proxy_port": incoming_payload.get("tg_proxy_port", get_config().get("tg_proxy_port", "")),
+        },
+    )
+    cfg = normalize_config(merged_cfg)
+    try:
+        from ..services.tg_bot import send_tg_bot_test_message
+
+        result = await asyncio.to_thread(send_tg_bot_test_message, cfg)
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "msg": str(exc)})
+    return JSONResponse(content=result)
+
+
 @router.get("/api/providers")
 async def get_providers(request: Request) -> JSONResponse:
     cfg = get_config()

@@ -13,6 +13,9 @@ _STATIC_SENSITIVE_KEYS: Tuple[str, ...] = (
     "webhook_secret",
     "servarr_api_key",
     "emby_bridge_password",
+    "tg_bot_token",
+    "mcp_token",
+    "mcp_readonly_token",
 )
 
 

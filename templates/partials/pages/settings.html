@@ -168,6 +168,28 @@
                                 <span class="text-[11px] text-slate-500">测试消息可单独发送，不依赖“启用”开关。</span>
                             </div>
                             <div id="notify-test-status" class="hidden tg-proxy-status rounded-xl border px-4 py-3 text-sm leading-6"></div>
+                            <div class="rounded-xl border border-slate-700/80 bg-slate-950/50 p-4 space-y-3">
+                                <div class="text-sm font-semibold text-sky-300">Telegram 交互控制 Bot（远程检片审批 + 命令操控）</div>
+                                <label class="flex items-center gap-3 cursor-pointer text-sm">
+                                    <input type="checkbox" id="tg_bot_enabled" class="ui-checkbox">
+                                    启用 Telegram 控制 Bot（长轮询模式，自动复用下方 TG 代理；检片台有待审时自动发按钮卡片）
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">Bot Token（向 @BotFather 申请）</span>
+                                        <input id="tg_bot_token" type="password" autocomplete="new-password" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1 font-mono" placeholder="123456:ABC-DEF...">
+                                    </label>
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">允许操作的 Chat ID 白名单（逗号或空格分隔，必填）</span>
+                                        <input id="tg_bot_allowed_chat_ids" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1 font-mono" placeholder="例如：123456789（留空默认拒绝所有人）">
+                                    </label>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <button id="tg-bot-test-btn" type="button" onclick="testTgBotConnection()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">测试 Bot 连通性</button>
+                                    <span class="text-[11px] text-slate-500">支持命令：<code>/status</code>、<code>/pending</code>、<code>/search 关键词</code>、<code>/missing</code>；按钮一键批准/跳过/不再接收。</span>
+                                </div>
+                                <div id="tg-bot-test-status" class="hidden tg-proxy-status rounded-xl border px-4 py-3 text-sm leading-6"></div>
+                            </div>
                             <details class="settings-help-fold">
                                 <summary>查看说明：推送范围与去重规则</summary>
                                 <div class="settings-help-fold-body">
@@ -743,6 +765,29 @@
                             </label>
                             <div class="text-xs text-slate-500 leading-6">
                                 这是全站唯一的密钥，油猴脚本和所有文件夹监控任务（含接收夹）共用它，脚本里配一次即可。未配置则不校验；请求头支持 <code class="font-mono">X-Webhook-Token</code>，或 <code class="font-mono">X-Webhook-Ts</code> / <code class="font-mono">X-Webhook-Nonce</code> / <code class="font-mono">X-Webhook-Sign</code>。
+                            </div>
+                            <div class="rounded-xl border border-slate-700/80 bg-slate-950/50 p-4 space-y-3">
+                                <div class="text-sm font-semibold text-sky-300">MCP 外部 Agent 接口（Streamable HTTP 双令牌）</div>
+                                <label class="flex items-center gap-3 cursor-pointer text-sm">
+                                    <input type="checkbox" id="mcp_enabled" class="ui-checkbox">
+                                    启用 <code class="font-mono">/mcp</code> 接口（供 Claude Desktop / Cursor / Cherry Studio / OpenClaw 等接入）
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">MCP 读写令牌（Bearer Token，可审批/转存/补缺）</span>
+                                        <input id="mcp_token" type="password" autocomplete="new-password" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1 font-mono" placeholder="留空表示不启用读写令牌">
+                                    </label>
+                                    <label class="block">
+                                        <span class="text-xs text-slate-500">MCP 只读令牌（Bearer Token，隐藏并禁止全部写操作）</span>
+                                        <input id="mcp_readonly_token" type="password" autocomplete="new-password" class="w-full bg-slate-900 border-slate-700 rounded-xl p-2.5 text-sm mt-1 font-mono" placeholder="推荐给外部查询助手使用">
+                                    </label>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="generateMcpToken('mcp_token')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">生成读写令牌</button>
+                                    <button type="button" onclick="generateMcpToken('mcp_readonly_token')" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">生成只读令牌</button>
+                                    <button type="button" onclick="copyMcpClientConfig()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">复制 MCP 客户端配置 JSON</button>
+                                    <span class="text-[11px] text-slate-500">生成后记得点顶部「保存全部配置」。</span>
+                                </div>
                             </div>
                             <details class="settings-help-fold">
                                 <summary>查看说明：油猴脚本和文件夹监控的关系</summary>

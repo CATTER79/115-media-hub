@@ -153,6 +153,7 @@
 | `app/routes/events.py` | SSE 状态推送 `/events` 与 `/status-summary` |
 | `app/routes/cross_copy.py` | 跨盘复制：源×目标能力矩阵、任务增查、取消 / 暂停 / 继续 / 重试、清除记录（批量 + 单条） |
 | `app/routes/servarr.py` | Radarr/Sonarr v3 兼容层（Seerr 点播对接）：静态系统信息、电影/剧集查询与点播增删，X-Api-Key 鉴权，转订阅任务 |
+| `app/routes/mcp.py` | MCP Streamable HTTP 路由（`/mcp`），采用独立双令牌 Bearer 鉴权（读写/只读最小权限隔离），供外部 AI Agent 接入 |
 
 ### 服务（业务逻辑层）`app/services/`
 
@@ -172,6 +173,9 @@
 | `app/services/resource_ai_parser.py` | AI + 规则双引擎资源解析与质量门控（复用 `ai_match.py` 配置与统计，剥离 URL/提取码，支持广告/枪版/分辨率/中字/屏蔽词拦截与 TMDB 置信度合成） |
 | `app/services/local_strm_inventory.py` | 本地 `.strm`/NFO 单集库只读增量索引（严禁扫网盘 FUSE 防风控）、`magnet infohash` 去重、35mm 缺集进度轨与定向单集补源关键词生成 |
 | `app/services/screening_queue.py` | 检片台待审批队列、不再接收名单与检查点幂等核验引擎（先落 `prepared` 检查点、结果不明转 `reconciling` 只读核验、绝不盲目重复写操作） |
+| `app/services/agent_tools.py` | Telegram 控制 Bot 与 MCP Server 共用的统一工具层（显式标注读写权限，供双令牌最小权限隔离与远控复用） |
+| `app/services/tg_bot.py` | Telegram 交互控制 Bot（零新增依赖、严格 Chat ID 白名单、检片台待审内联按钮卡片推送、`/status` `/pending` `/search` `/missing` 远程操控与非阻塞长轮询） |
+| `app/services/mcp_server.py` | MCP Streamable HTTP（JSON-RPC 2.0）服务端核心，支持 `mcp_token`（读写）与 `mcp_readonly_token`（只读隐藏写工具）恒定时间双令牌鉴权 |
 | `app/services/subscription.py` | 订阅编排入口，聚合下列订阅子模块 |
 | `app/services/subscription_runner.py` | 订阅队列调度与并发控制（支持一次追加多条手动候选、只触发一次调度） |
 | `app/services/subscription_task_runner.py` | 单个订阅任务的一次完整执行；跨盘补源的「缺不缺 + 触发注册」也在这里（`_subscription_cross_copy_needed`） |
