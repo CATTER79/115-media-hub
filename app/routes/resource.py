@@ -711,6 +711,81 @@ async def save_resource_sources(request: Request) -> Dict[str, Any]:
     return {"ok": True, "sources": normalized}
 
 
+def _save_custom_search_sites_payload(incoming: Any) -> List[Dict[str, Any]]:
+    from ..providers.site_search import clear_custom_site_cache
+    from ..providers.site_search_rules import (
+        mask_custom_search_sites,
+        merge_custom_search_site_secrets,
+        normalize_custom_search_sites,
+        validate_custom_search_site,
+    )
+
+    cfg = get_config()
+    raw_list = incoming if isinstance(incoming, list) else []
+    merged = merge_custom_search_site_secrets(cfg.get("custom_search_sites", []), raw_list)
+    normalized = normalize_custom_search_sites(merged)
+    for site in normalized:
+        errs = validate_custom_search_site(site)
+        if errs:
+            raise ValueError(f"站点「{site.get('name') or site.get('id')}」配置无效：{'；'.join(errs)}")
+    cfg["custom_search_sites"] = normalized
+    save_config(cfg)
+    clear_custom_site_cache()
+    invalidate_resource_state_snapshot("custom-sites-save")
+    return mask_custom_search_sites(normalized)
+
+
+@router.get("/resource/custom_sites")
+async def list_custom_search_sites_endpoint() -> Dict[str, Any]:
+    from ..providers.site_search_rules import (
+        get_custom_site_presets,
+        mask_custom_search_sites,
+        normalize_custom_search_sites,
+    )
+
+    cfg = get_config()
+    sites = normalize_custom_search_sites(cfg.get("custom_search_sites", []))
+    return {
+        "ok": True,
+        "sites": mask_custom_search_sites(sites),
+        "presets": get_custom_site_presets(),
+        "pansou_enabled": bool(cfg.get("pansou_enabled", False)),
+    }
+
+
+@router.post("/resource/custom_sites/save")
+async def save_custom_search_sites_endpoint(request: Request) -> JSONResponse:
+    data = await request.json()
+    payload = data if isinstance(data, dict) else {}
+    try:
+        async with resource_sources_save_lock:
+            sites = await asyncio.to_thread(_save_custom_search_sites_payload, payload.get("sites", []))
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"ok": False, "error": str(exc)})
+    return JSONResponse(content={"ok": True, "sites": sites})
+
+
+@router.post("/resource/custom_sites/test")
+async def test_custom_search_site_endpoint(request: Request) -> JSONResponse:
+    from ..providers.site_search import test_custom_search_site
+
+    data = await request.json()
+    payload = data if isinstance(data, dict) else {}
+    site = payload.get("site") if isinstance(payload.get("site"), dict) else {}
+    keyword = str(payload.get("keyword", "流浪地球") or "流浪地球").strip()
+    cfg = get_config()
+    result = await asyncio.to_thread(test_custom_search_site, cfg, site, keyword)
+    return JSONResponse(content=result)
+
+
+@router.post("/resource/custom_sites/clear-cache")
+async def clear_custom_search_site_cache_endpoint() -> Dict[str, Any]:
+    from ..providers.site_search import clear_custom_site_cache
+
+    cleared = clear_custom_site_cache()
+    return {"ok": True, "cleared": cleared}
+
+
 @router.post("/resource/channels/sync-names")
 async def sync_resource_channel_names_endpoint(request: Request) -> Dict[str, Any]:
     data = await request.json()

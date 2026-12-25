@@ -549,7 +549,10 @@
 
         function normalizeResourceSearchSource(value) {
             const normalized = String(value || 'tg').trim().toLowerCase();
-            return normalized === 'pansou' ? 'pansou' : 'tg';
+            if (normalized === 'pansou') return 'pansou';
+            if (normalized === 'sites' || normalized === 'custom_sites') return 'sites';
+            if (normalized === 'all') return 'all';
+            return 'tg';
         }
 
         function normalizeResourceProviderFilter(value) {
@@ -565,7 +568,11 @@
         }
 
         function getResourceSearchSourceLabel(value = resourceSearchSource) {
-            return normalizeResourceSearchSource(value) === 'pansou' ? '盘搜' : '频道搜索';
+            const src = normalizeResourceSearchSource(value);
+            if (src === 'pansou') return '盘搜';
+            if (src === 'sites') return '自定义站点';
+            if (src === 'all') return '全部聚合';
+            return '频道搜索';
         }
 
         function getResourceProviderFilterLabel(value = resourceProviderFilter) {
@@ -694,7 +701,14 @@
         function renderResourceSearchFilters() {
             const currentSource = normalizeResourceSearchSource(resourceSearchSource || resourceState.search_source || 'tg');
             const currentProvider = normalizeResourceProviderFilter(resourceProviderFilter || resourceState.provider_filter || 'all');
+            const pansouEnabled = Boolean(resourceState?.search_meta?.pansou_enabled);
+            const pansouBtn = document.getElementById('resource-search-source-pansou');
+            if (pansouBtn) {
+                pansouBtn.classList.toggle('hidden', !pansouEnabled && currentSource !== 'pansou');
+            }
             [
+                ['resource-search-source-sites', currentSource === 'sites'],
+                ['resource-search-source-all', currentSource === 'all'],
                 ['resource-search-source-tg', currentSource === 'tg'],
                 ['resource-search-source-pansou', currentSource === 'pansou'],
                 ['resource-provider-filter-all', currentProvider === 'all'],
@@ -2684,15 +2698,23 @@
                         latencyMs: Number(resourceState?.search_meta?.tg_latency_ms || resourceTgLastLatencyMs || 0),
                     });
                 if (!searchSections.length) {
-                    const emptyCopy = normalizeResourceSearchSource(resourceState.search_source || resourceSearchSource) === 'pansou'
+                    const activeSrc = normalizeResourceSearchSource(resourceState.search_source || resourceSearchSource);
+                    const emptyCopy = activeSrc === 'pansou'
                         ? '盘搜没有返回当前类型的可导入结果。请检查 PanSou 配置，或换一个关键词再试。'
-                        : '没有在参与搜索的订阅频道里找到匹配内容。可以调整频道用途，或直接粘贴 magnet / 常见网盘分享链接进入识别。';
-                    setResourceBoardHtml(container, `<div class="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-slate-400 text-sm">${escapeHtml(emptyCopy)}</div>`);
+                        : activeSrc === 'sites'
+                            ? '自定义站点未返回当前类型的可导入结果。可点右上角「站点管理」测试站点规则，或换个关键词重试。'
+                            : activeSrc === 'all'
+                                ? '所有已启用搜索源均未命中匹配内容。可调整关键词，或直接粘贴 magnet / 网盘分享链接快速导入。'
+                                : '没有在参与搜索的订阅频道里找到匹配内容。可以调整频道用途，或直接粘贴 magnet / 常见网盘分享链接进入识别。';
+                    const challengeHtml = searchErrors.filter(item => item?.challenge_detected && item?.browser_url).map(item =>
+                        `<div class="mt-2 text-xs text-amber-300">⚠️ ${escapeHtml(item.name || '站点')} 需要浏览器验证：<a href="${escapeHtml(item.browser_url)}" target="_blank" rel="noopener noreferrer" class="underline text-sky-300">在浏览器打开（配油猴脚本推送接收夹）</a></div>`
+                    ).join('');
+                    setResourceBoardHtml(container, `<div class="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-slate-400 text-sm">${escapeHtml(emptyCopy)}${challengeHtml}</div>`);
                     renderResourceBoardHint();
                     return;
                 }
                 const errorNote = searchErrors.length
-                    ? `<div class="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-100">${escapeHtml(`以下频道本次未返回结果：${searchErrors.map(item => item?.name || item?.channel_id || '未命名频道').join('、')}`)}</div>`
+                    ? `<div class="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-100">${escapeHtml(`以下来源本次未返回结果：${searchErrors.map(item => item?.name || item?.channel_id || '未命名来源').join('、')}`)}${searchErrors.filter(item => item?.challenge_detected && item?.browser_url).map(item => ` <a href="${escapeHtml(item.browser_url)}" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 ml-2">浏览器打开 ${escapeHtml(item.name || '')}</a>`).join('')}</div>`
                     : '';
                 setResourceBoardHtml(container, `${errorNote}${errorNote ? '<div class="h-4"></div>' : ''}${searchSections.map(section => buildResourceSectionCard(section, { searchKeyword: activeKeyword })).join('')}`);
                 renderResourceBoardHint();

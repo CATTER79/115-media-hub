@@ -455,8 +455,17 @@
                                         <button type="button" onclick="exportResourceSources()" class="resource-source-secondary-btn">导出频道</button>
                                     </div>
                                 </div>
+                                <div class="resource-source-data-card">
+                                    <div class="resource-source-data-copy">
+                                        <div class="resource-source-data-title">自定义搜索站点（可替代 PanSou）</div>
+                                        <div class="resource-source-data-desc">原生接入聚影类网盘聚合站与 SeedHub 类磁力站，支持自定义规则、凭据隔离与测试解析；配置后可直接停用并删除独立 PanSou 容器。</div>
+                                    </div>
+                                    <div class="resource-source-data-actions">
+                                        <button type="button" onclick="openCustomSitesModal()" class="resource-source-add-btn">管理自定义站点</button>
+                                    </div>
+                                </div>
                                 <div class="resource-source-panel-footer">
-                                    <div class="resource-source-panel-footer-copy">频道订阅会即时保存；其余参数仍然需要点顶部悬浮条里的“保存全部配置”。</div>
+                                    <div class="resource-source-panel-footer-copy">频道订阅与自定义站点会即时保存；其余参数仍然需要点顶部悬浮条里的“保存全部配置”。</div>
                                     <div class="resource-source-footer-actions">
                                         <button type="button" onclick="openResourceSourceManagerModal()" class="resource-source-add-btn">管理频道</button>
                                     </div>
@@ -464,17 +473,17 @@
                             </div>
                         </div>
                         <div id="settings-pansou" class="settings-subgroup space-y-4" data-settings-subgroup="pansou" data-settings-anchor="PanSou 盘搜">
-                            <div class="settings-subgroup-title">PanSou 盘搜</div>
-                            <label class="flex items-center gap-3 cursor-pointer text-sm">
-                                <input type="checkbox" id="pansou_enabled" class="ui-checkbox">
-                                启用 PanSou 盘搜
-                            </label>
+                            <div class="settings-subgroup-title">PanSou 盘搜（可选）与磁力离线兜底</div>
                             <label class="flex items-start gap-3 cursor-pointer text-sm">
                                 <input type="checkbox" id="subscription_magnet_offline_fallback" class="ui-checkbox mt-0.5">
                                 <span>
-                                    订阅任务磁力离线兜底
-                                    <span class="block text-xs text-slate-500 mt-1">本盘转存与跨盘补源都拿不到缺失集时，才用盘搜到的磁力/电驴链接提交 115 离线下载。会占用 115 离线队列与配额，默认关闭。</span>
+                                    订阅任务磁力离线兜底（独立生效，无需开启 PanSou）
+                                    <span class="block text-xs text-slate-500 mt-1">本盘转存与跨盘补源都拿不到缺失集时，自动用自定义站点或盘搜到的磁力/电驴链接提交 115 离线下载。会占用 115 离线队列与配额，默认关闭。</span>
                                 </span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer text-sm">
+                                <input type="checkbox" id="pansou_enabled" class="ui-checkbox">
+                                启用 PanSou 盘搜（如已使用自定义站点，可保持关闭并删除 PanSou 容器）
                             </label>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <label class="block">

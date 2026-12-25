@@ -121,8 +121,9 @@ async def get_setting_secret(key: str, request: Request) -> JSONResponse:
     """
     cfg = get_config()
     library_id = str(request.query_params.get("library_id") or "").strip()
+    site_id = str(request.query_params.get("site_id") or "").strip()
     try:
-        value = read_sensitive_setting(cfg, key, library_id=library_id)
+        value = read_sensitive_setting(cfg, key, library_id=library_id, site_id=site_id)
     except SecretNotRevealableError as exc:
         return JSONResponse(status_code=403, content={"ok": False, "error": str(exc)})
     except KeyError:

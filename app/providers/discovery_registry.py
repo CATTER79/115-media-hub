@@ -244,5 +244,9 @@ class PansouDiscoveryProvider(DiscoveryProvider):
 
 # ── 自动注册内置 Provider ─────────────────────────────────────────────────
 
+from .site_search import CustomSiteDiscoveryProvider  # noqa: E402
+
 register_discovery(TelegramDiscoveryProvider())
 register_discovery(PansouDiscoveryProvider())
+register_discovery(CustomSiteDiscoveryProvider())
+

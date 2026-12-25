@@ -211,6 +211,8 @@
 | `app/providers/tmdb.py` | TMDB API 客户端 |
 | `app/providers/discovery_base.py` | 发现型 provider 抽象基类（自定义渠道继承即可） |
 | `app/providers/discovery_registry.py` | 发现型 provider 注册表与内置实现 |
+| `app/providers/site_search_rules.py` | 自定义搜索站点配置归一化、校验、预设模板与敏感凭据隔离（支持聚影类 JSON API 与 SeedHub 类 HTML 列表/详情） |
+| `app/providers/site_search.py` | 原生自定义站点检索引擎（轻量 HTML DOM/CSS 选择器、限频与 TTL 缓存、人机校验识别、115分享 > 跨盘 > 磁力优先级排序） |
 
 ### 页面模板 `templates/partials/pages/`
 

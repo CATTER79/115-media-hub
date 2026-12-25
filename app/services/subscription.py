@@ -941,6 +941,8 @@ def _classify_subscription_search_source(item: Dict[str, Any]) -> str:
     source_type = str(payload.get("source_type", "") or "").strip().lower()
     if source_type == "pansou":
         return "pansou"
+    if source_type == "custom_site":
+        return "custom_site"
     if source_type == "tg":
         return "channel"
     return "other"
@@ -1189,6 +1191,9 @@ async def find_subscription_task_match_candidate_by_search(
     pansou_items = 0
     pansou_errors = 0
     pansou_elapsed_seconds = 0.0
+    custom_site_items = 0
+    custom_site_errors = 0
+    custom_site_elapsed_seconds = 0.0
     slow_channel_rows: List[Dict[str, Any]] = []
     keyword_search_started_at = time.perf_counter()
     keyword_semaphore = asyncio.Semaphore(SUBSCRIPTION_SEARCH_KEYWORD_CONCURRENCY)
@@ -1365,6 +1370,53 @@ async def find_subscription_task_match_candidate_by_search(
             matched_channels += max(0, int(pansou_meta.get("matched_channels", 0) or 0))
             pages_scanned += max(0, int(pansou_meta.get("pages_scanned", 0) or 0))
             search_thread_limit = max(search_thread_limit, max(0, int(pansou_meta.get("thread_limit", 0) or 0)))
+
+    # 原生自定义站点检索（聚影类 / SeedHub 类等）：与 PanSou 彻底解耦，
+    # 停掉/删除 PanSou 容器后照常运行，且同样受 subscription_magnet_offline_fallback 控制磁力兜底。
+    enabled_custom_sites = [
+        s for s in (cfg.get("custom_search_sites") or [])
+        if isinstance(s, dict) and bool(s.get("enabled", True))
+    ]
+    if enabled_custom_sites:
+        custom_site_started_at = time.perf_counter()
+
+        async def search_one_custom_site_keyword(keyword: str) -> Tuple[str, Dict[str, Any]]:
+            check_subscription_cancelled()
+            async with keyword_semaphore:
+                check_subscription_cancelled()
+                search_meta = await search_custom_sites_resource_sources(
+                    keyword,
+                    provider_filter=provider,
+                    include_magnet_for_115=magnet_offline_fallback_enabled,
+                    total_limit=int(search_limits.get("pansou_limit_per_keyword", 0) or 80),
+                )
+                if isinstance(search_meta, dict):
+                    search_meta["keyword"] = keyword
+                return keyword, search_meta
+
+        custom_site_results = await asyncio.gather(
+            *(search_one_custom_site_keyword(keyword) for keyword in keywords),
+            return_exceptions=True,
+        )
+        custom_site_elapsed_seconds = max(0.0, time.perf_counter() - custom_site_started_at)
+        for keyword, raw_site_meta in zip(keywords, custom_site_results):
+            check_subscription_cancelled()
+            if isinstance(raw_site_meta, Exception):
+                custom_site_errors += 1
+                all_errors.append({"channel_id": "custom_sites", "name": keyword, "message": str(raw_site_meta)})
+                continue
+            _, site_meta = raw_site_meta
+            meta_items = site_meta.get("items", []) if isinstance(site_meta.get("items"), list) else []
+            custom_site_items += len(meta_items)
+            all_items.extend(meta_items)
+            site_meta_errors = site_meta.get("errors", []) if isinstance(site_meta.get("errors"), list) else []
+            custom_site_errors += len(site_meta_errors)
+            all_errors.extend(site_meta_errors)
+            searched_sources += max(0, int(site_meta.get("searched_sources", 0) or 0))
+            matched_channels += max(0, int(site_meta.get("matched_channels", 0) or 0))
+            pages_scanned += max(0, int(site_meta.get("pages_scanned", 0) or 0))
+            search_thread_limit = max(search_thread_limit, max(0, int(site_meta.get("thread_limit", 0) or 0)))
+
     keyword_search_elapsed_seconds = max(0.0, time.perf_counter() - keyword_search_started_at)
 
     live_raw_items = len(all_items)
@@ -1749,6 +1801,7 @@ async def find_subscription_task_match_candidate_by_search(
             "other_scored_items": int(scored_source_counts.get("other", 0) or 0),
             "channel_candidate_count": int(candidate_source_counts.get("channel", 0) or 0),
             "pansou_candidate_count": int(candidate_source_counts.get("pansou", 0) or 0),
+            "custom_site_candidate_count": int(candidate_source_counts.get("custom_site", 0) or 0),
             "other_candidate_count": int(candidate_source_counts.get("other", 0) or 0),
             "relaxed_score_mode": relaxed_score_mode,
             "relaxed_candidates": len(relaxed_candidates),
@@ -1779,6 +1832,10 @@ async def find_subscription_task_match_candidate_by_search(
             "pansou_items": pansou_items,
             "pansou_errors": pansou_errors,
             "pansou_elapsed_seconds": pansou_elapsed_seconds,
+            "custom_sites_enabled": bool(enabled_custom_sites),
+            "custom_site_items": custom_site_items,
+            "custom_site_errors": custom_site_errors,
+            "custom_site_elapsed_seconds": custom_site_elapsed_seconds,
         },
     }
 

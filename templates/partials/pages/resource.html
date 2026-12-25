@@ -9,10 +9,13 @@
                         </div>
                     </div>
                     <button id="resource-search-btn" type="button" onclick="searchResources()" class="resource-search-btn bg-sky-600 hover:bg-sky-500 text-white shadow-lg">搜索</button>
+                    <button id="resource-sites-btn" type="button" onclick="openCustomSitesModal()" class="resource-search-btn bg-indigo-600 hover:bg-indigo-500 text-white">站点管理</button>
                     <button id="resource-sync-btn" type="button" onclick="syncResourceChannels(true)" class="resource-search-btn bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">同步频道</button>
                 </div>
                 <div class="resource-search-filterbar" aria-label="资源搜索筛选">
                     <div class="resource-search-segment" role="group" aria-label="搜索来源">
+                        <button id="resource-search-source-sites" type="button" onclick="setResourceSearchSource('sites')" class="resource-search-segment-btn">自定义站点</button>
+                        <button id="resource-search-source-all" type="button" onclick="setResourceSearchSource('all')" class="resource-search-segment-btn">全部聚合</button>
                         <button id="resource-search-source-tg" type="button" onclick="setResourceSearchSource('tg')" class="resource-search-segment-btn">频道搜索</button>
                         <button id="resource-search-source-pansou" type="button" onclick="setResourceSearchSource('pansou')" class="resource-search-segment-btn">盘搜</button>
                     </div>

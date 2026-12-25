@@ -922,7 +922,8 @@ _SETTINGS_CONFIG_KEY_ORDER_AFTER_AUTH: Tuple[str, ...] = (
     "tg_channel_sync_limit",
     "resource_sources",
     "resource_quick_links",
-    # 6. PanSou 盘搜
+    "custom_search_sites",
+    # 6. PanSou 盘搜（可选）
     "pansou_enabled",
     "pansou_base_url",
     "pansou_username",
@@ -1110,6 +1111,7 @@ def default_config() -> Dict[str, Any]:
         "subscription_run_retention": {"mode": "days", "days": 30},
         "resource_sources": [],
         "resource_quick_links": [],
+        "custom_search_sites": [],
         "resource_favorite_dirs": {"115": [], "quark": []},
         # 跨盘复制暂存目录：容器内绝对路径，空 = 默认 /app/config/cross_copy_tmp
         "cross_copy_temp_dir": "",
@@ -3604,6 +3606,8 @@ def normalize_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
         normalized_sources.append(source)
     merged["resource_sources"] = normalized_sources
     merged["resource_quick_links"] = normalize_resource_quick_links(merged.get("resource_quick_links", []))
+    from .providers.site_search_rules import normalize_custom_search_sites
+    merged["custom_search_sites"] = normalize_custom_search_sites(merged.get("custom_search_sites", []))
     merged["resource_favorite_dirs"] = normalize_resource_favorite_dirs(merged.get("resource_favorite_dirs", {}))
     merged["mount_points"] = normalize_mount_points(merged.get("mount_points", []))
     _normalize_cross_copy_temp_dir_config(merged)
@@ -4199,6 +4203,10 @@ def normalize_resource_search_source(value: Any) -> str:
     normalized = str(value or "tg").strip().lower()
     if normalized in ("pansou", "pan", "盘搜"):
         return "pansou"
+    if normalized in ("sites", "site", "custom", "custom_sites", "站点", "自定义站点"):
+        return "sites"
+    if normalized in ("all", "aggregate", "聚合", "全部", "全部聚合"):
+        return "all"
     return "tg"
 
 
@@ -4823,6 +4831,191 @@ async def search_pansou_resource_sources(
         "pansou_items": len(items),
         "pansou_elapsed_ms": max(0, int(result.get("elapsed_ms", 0) or 0)) if isinstance(result, dict) else 0,
         "pansou_total_limit": resolved_total_limit,
+    }
+
+
+async def search_custom_sites_resource_sources(
+    keyword: str,
+    provider_filter: str = "all",
+    *,
+    include_magnet_for_115: bool = False,
+    site_ids: Optional[List[str]] = None,
+    search_id: str = "",
+    total_limit: Optional[int] = None,
+    bypass_cache: bool = False,
+) -> Dict[str, Any]:
+    from .providers.site_search import (
+        CUSTOM_SITE_DEFAULT_LIMIT,
+        request_custom_sites_search,
+    )
+
+    query = str(keyword or "").strip()
+    normalized_provider_filter = normalize_resource_provider_filter(provider_filter)
+    resolved_total_limit = (
+        int(total_limit)
+        if total_limit is not None
+        else int(CUSTOM_SITE_DEFAULT_LIMIT)
+    )
+    cfg = get_config()
+    check_resource_search_cancelled(search_id)
+    try:
+        meta = await asyncio.to_thread(
+            request_custom_sites_search,
+            cfg,
+            query,
+            normalized_provider_filter,
+            include_magnet_for_115=include_magnet_for_115,
+            site_ids=site_ids,
+            total_limit=resolved_total_limit,
+            bypass_cache=bypass_cache,
+        )
+        check_resource_search_cancelled(search_id)
+    except Exception as exc:
+        if isinstance(exc, ResourceSearchCancelled):
+            raise
+        return {
+            "items": [],
+            "sections": [],
+            "errors": [{"channel_id": "custom_sites", "name": "自定义站点", "message": str(exc)}],
+            "searched_sources": 0,
+            "matched_channels": 0,
+            "pages_scanned": 0,
+            "thread_limit": 1,
+            "provider_filter": normalized_provider_filter,
+            "custom_sites_enabled": False,
+            "custom_site_items": 0,
+            "custom_site_elapsed_ms": 0,
+        }
+    return meta
+
+
+async def search_aggregated_resource_sources(
+    keyword: str,
+    provider_filter: str = "all",
+    *,
+    include_magnet_for_115: bool = False,
+    search_id: str = "",
+) -> Dict[str, Any]:
+    """并发聚合搜索：自定义站点 + TG 频道 + （若启用）PanSou，按 115分享 > 跨盘 > 磁力 排序。"""
+    from .providers.site_search import resource_link_priority
+    from .providers.site_search_rules import normalize_custom_search_sites
+
+    cfg = get_config()
+    query = str(keyword or "").strip()
+    normalized_provider_filter = normalize_resource_provider_filter(provider_filter)
+    if not query:
+        return {
+            "items": [],
+            "sections": [],
+            "errors": [],
+            "searched_sources": 0,
+            "matched_channels": 0,
+            "pages_scanned": 0,
+            "thread_limit": 1,
+            "provider_filter": normalized_provider_filter,
+        }
+
+    tasks = []
+    enabled_sites = [s for s in normalize_custom_search_sites(cfg.get("custom_search_sites", [])) if s.get("enabled", True)]
+    if enabled_sites:
+        tasks.append(
+            search_custom_sites_resource_sources(
+                query,
+                provider_filter=normalized_provider_filter,
+                include_magnet_for_115=include_magnet_for_115,
+                search_id=search_id,
+            )
+        )
+    tg_sources = [
+        source
+        for source in (normalize_resource_source(raw or {}) for raw in cfg.get("resource_sources", []))
+        if is_resource_source_search_enabled(source)
+    ]
+    if tg_sources:
+        tasks.append(
+            search_resource_sources(
+                query,
+                provider_filter=normalized_provider_filter,
+                search_id=search_id,
+            )
+        )
+    if bool(cfg.get("pansou_enabled", False)):
+        tasks.append(
+            search_pansou_resource_sources(
+                query,
+                provider_filter=normalized_provider_filter,
+                include_magnet_for_115=include_magnet_for_115,
+                search_id=search_id,
+            )
+        )
+
+    if not tasks:
+        return {
+            "items": [],
+            "sections": [],
+            "errors": [{"channel_id": "all", "name": "聚合搜索", "message": "未配置任何可用搜索源（请添加自定义站点或 TG 频道）"}],
+            "searched_sources": 0,
+            "matched_channels": 0,
+            "pages_scanned": 0,
+            "thread_limit": 1,
+            "provider_filter": normalized_provider_filter,
+        }
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    all_items: List[Dict[str, Any]] = []
+    sections: List[Dict[str, Any]] = []
+    errors: List[Dict[str, Any]] = []
+    searched_sources = 0
+    matched_channels = 0
+    pages_scanned = 0
+    custom_site_items = 0
+    custom_site_elapsed_ms = 0
+    pansou_items = 0
+    pansou_elapsed_ms = 0
+
+    for res in results:
+        if isinstance(res, ResourceSearchCancelled):
+            raise res
+        if isinstance(res, Exception):
+            errors.append({"channel_id": "all", "name": "聚合搜索", "message": str(res)})
+            continue
+        if not isinstance(res, dict):
+            continue
+        all_items.extend(res.get("items", []) or [])
+        sections.extend(res.get("sections", []) or [])
+        errors.extend(res.get("errors", []) or [])
+        searched_sources += int(res.get("searched_sources", 0) or 0)
+        matched_channels += int(res.get("matched_channels", 0) or 0)
+        pages_scanned += int(res.get("pages_scanned", 0) or 0)
+        custom_site_items += int(res.get("custom_site_items", 0) or 0)
+        custom_site_elapsed_ms = max(custom_site_elapsed_ms, int(res.get("custom_site_elapsed_ms", 0) or 0))
+        pansou_items += int(res.get("pansou_items", 0) or 0)
+        pansou_elapsed_ms = max(pansou_elapsed_ms, int(res.get("pansou_elapsed_ms", 0) or 0))
+
+    deduped = dedupe_resource_item_dicts(all_items, identity_mode="link")
+    deduped.sort(
+        key=lambda item: (
+            resource_link_priority(resolve_resource_link_type(item.get("link_type", ""), item.get("link_url", ""))),
+            int((item.get("extra") or {}).get("site_priority", 50) or 50),
+            get_resource_item_sort_key(item),
+        ),
+        reverse=True,
+    )
+    return {
+        "items": deduped,
+        "sections": sections,
+        "errors": errors,
+        "searched_sources": searched_sources,
+        "matched_channels": matched_channels,
+        "pages_scanned": pages_scanned,
+        "thread_limit": len(tasks),
+        "provider_filter": normalized_provider_filter,
+        "custom_sites_enabled": bool(enabled_sites),
+        "custom_site_items": custom_site_items,
+        "custom_site_elapsed_ms": custom_site_elapsed_ms,
+        "pansou_enabled": bool(cfg.get("pansou_enabled", False)),
+        "pansou_items": pansou_items,
+        "pansou_elapsed_ms": pansou_elapsed_ms,
     }
 
 
@@ -7203,6 +7396,15 @@ def _build_resource_state_payload_snapshot(
                 "pansou_enabled": search_meta.get("pansou_enabled", bool(cfg.get("pansou_enabled", False))),
                 "pansou_items": search_meta.get("pansou_items", 0),
                 "pansou_elapsed_ms": search_meta.get("pansou_elapsed_ms", 0),
+                "custom_sites_enabled": search_meta.get(
+                    "custom_sites_enabled",
+                    any(bool(s.get("enabled", True)) for s in (cfg.get("custom_search_sites") or []) if isinstance(s, dict)),
+                ),
+                "custom_site_count": len(
+                    [s for s in (cfg.get("custom_search_sites") or []) if isinstance(s, dict) and bool(s.get("enabled", True))]
+                ),
+                "custom_site_items": search_meta.get("custom_site_items", 0),
+                "custom_site_elapsed_ms": search_meta.get("custom_site_elapsed_ms", 0),
             }
         ),
         "stats": {
@@ -7210,6 +7412,9 @@ def _build_resource_state_payload_snapshot(
             "total_source_count": len(sources),
             "sync_source_count": len(sync_sources),
             "search_source_count": len(search_sources),
+            "custom_site_count": len(
+                [s for s in (cfg.get("custom_search_sites") or []) if isinstance(s, dict) and bool(s.get("enabled", True))]
+            ),
             "disabled_source_count": len(off_sources),
             "item_count": total_item_count,
             "filtered_item_count": filtered_item_count,
@@ -7261,6 +7466,20 @@ async def build_resource_state_payload(
             search_meta = await search_pansou_resource_sources(
                 keyword,
                 provider_filter=normalized_provider_filter,
+                search_id=normalized_search_id,
+            )
+        elif keyword and normalized_search_source == "sites":
+            search_meta = await search_custom_sites_resource_sources(
+                keyword,
+                provider_filter=normalized_provider_filter,
+                include_magnet_for_115=True,
+                search_id=normalized_search_id,
+            )
+        elif keyword and normalized_search_source == "all":
+            search_meta = await search_aggregated_resource_sources(
+                keyword,
+                provider_filter=normalized_provider_filter,
+                include_magnet_for_115=True,
                 search_id=normalized_search_id,
             )
         elif keyword:

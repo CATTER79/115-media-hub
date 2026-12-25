@@ -109,6 +109,10 @@ def merge_settings_preserve_sensitive(
         if key == "media_libraries":
             merged[key] = _merge_media_library_secrets(current.get("media_libraries"), value)
             continue
+        if key == "custom_search_sites":
+            from .providers.site_search_rules import merge_custom_search_site_secrets
+            merged[key] = merge_custom_search_site_secrets(current.get("custom_search_sites"), value)
+            continue
         if key in sensitive_key_set and _is_blank_secret_value(value):
             continue
         merged[key] = value
@@ -122,6 +126,7 @@ def build_public_settings_payload(
     if sensitive_keys is None:
         sensitive_keys = _get_sensitive_keys()
     from .core import build_cookie_health_payload
+    from .providers.site_search_rules import mask_custom_search_sites
 
     source = cfg if isinstance(cfg, dict) else {}
     safe_payload = {**source}
@@ -134,6 +139,8 @@ def build_public_settings_payload(
     safe_payload["sensitive_configured"] = meta
     safe_payload["cookie_health"] = build_cookie_health_payload(source)
     _mask_media_library_secrets(safe_payload)
+    if "custom_search_sites" in safe_payload:
+        safe_payload["custom_search_sites"] = mask_custom_search_sites(safe_payload.get("custom_search_sites"))
     return safe_payload
 
 
@@ -146,12 +153,14 @@ def read_sensitive_setting(
     key: str,
     *,
     library_id: str = "",
+    site_id: str = "",
     sensitive_keys: Iterable[str] = None,
 ) -> str:
     """按字段名读取已保存的敏感配置明文（仅受鉴权的单项接口调用）。
 
     - 只允许 ``_get_sensitive_keys()`` 里的键，或结构化的
-      ``media_library_password``（需带 ``library_id``）；
+      ``media_library_password``（需带 ``library_id``）、
+      ``custom_site_cookie`` / ``custom_site_auth_header``（需带 ``site_id``）；
     - ``password`` 等不可回显的键抛 ``SecretNotRevealableError``；
     - 未知键抛 ``KeyError``，由路由层转成 404 / 403。
     """
@@ -173,9 +182,27 @@ def read_sensitive_setting(
         if target is None:
             raise KeyError(token)
         return str(target.get("password") or "")
+    if token in ("custom_site_cookie", "custom_site_auth_header"):
+        sites = source.get("custom_search_sites")
+        target_id = str(site_id or "").strip()
+        if not target_id or not isinstance(sites, list):
+            raise KeyError(token)
+        target = next(
+            (
+                item
+                for item in sites
+                if isinstance(item, dict) and str(item.get("id") or "") == target_id
+            ),
+            None,
+        )
+        if target is None:
+            raise KeyError(token)
+        field_name = "cookie" if token == "custom_site_cookie" else "auth_header"
+        return str(target.get(field_name) or "")
     keys = list(sensitive_keys) if sensitive_keys is not None else _get_sensitive_keys()
     if token not in set(keys):
         raise KeyError(token)
     if token in _NON_REVEALABLE_SECRET_KEYS:
         raise SecretNotRevealableError("该项已加密存储，无法查看；如需更改请直接填写新值")
     return str(source.get(token, "") or "")
+
